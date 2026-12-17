@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Night Desk — The Blue Widow</title>
+<style>
+  :root {
+    --paper: #efe6d2; --ink: #1d1a16; --muted: #6b6152; --red: #9b2c1f; --brass: #b08a3e;
+    --card: #f7f1e3; --line: #cdbf9f;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font: 16px/1.5 Georgia, "Times New Roman", serif;
+    background-image: repeating-linear-gradient(0deg, transparent 0 31px, rgba(0,0,0,.025) 31px 32px);
+  }
+  header { padding: 40px 24px 16px; max-width: 1100px; margin: auto; border-bottom: 3px double var(--ink); }
+  .kicker { font: 600 12px/1 "Courier New", monospace; letter-spacing: .25em; text-transform: uppercase; color: var(--red); }
+  h1 { font-size: clamp(36px, 6vw, 64px); margin: 8px 0 4px; letter-spacing: -.01em; }
+  .sub { color: var(--muted); max-width: 640px; margin: 0; }
+  main { max-width: 1100px; margin: auto; padding: 24px; display: grid; grid-template-columns: 1fr 1.2fr; gap: 28px; }
+  @media (max-width: 860px) { main { grid-template-columns: 1fr; } }
+  section h2 { font: 700 13px/1 "Courier New", monospace; letter-spacing: .2em; text-transform: uppercase; border-bottom: 1px solid var(--ink); padding-bottom: 8px; margin: 0 0 14px; }
+  .dial { background: var(--ink); color: var(--paper); padding: 20px; margin-bottom: 24px; }
+  .dial .num { font: 700 30px/1.2 "Courier New", monospace; letter-spacing: .06em; color: #f3d48b; }
+  .dial .num.unset { font-size: 16px; letter-spacing: 0; color: #cbbf9f; }
+  .dial form { display: flex; gap: 8px; margin-top: 14px; }
+  .dial input { flex: 1; padding: 10px; font: 16px "Courier New", monospace; border: 0; background: var(--paper); }
+  .dial button { padding: 10px 16px; border: 0; background: var(--brass); color: var(--ink); font: 700 14px "Courier New", monospace; cursor: pointer; }
+  .dial small { display: block; margin-top: 8px; color: #cbbf9f; min-height: 1.5em; }
+  .rooms { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .room { border: 1px solid var(--line); background: var(--card); padding: 10px; transition: background .3s, color .3s; }
+  .room b { display: block; font: 700 12px "Courier New", monospace; color: var(--muted); }
+  .room.live { background: var(--red); color: var(--paper); }
+  .room.live b { color: #f3d48b; }
+  .clues { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .clue { border: 1px dashed var(--line); padding: 10px 12px; color: transparent; text-shadow: 0 0 8px rgba(0,0,0,.35); user-select: none; transition: all .6s; position: relative; }
+  .clue.found { border-style: solid; border-color: var(--ink); color: var(--ink); text-shadow: none; background: var(--card); }
+  .clue.found.key::after { content: "KEY"; position: absolute; top: 8px; right: 10px; font: 700 11px "Courier New", monospace; color: var(--red); border: 2px solid var(--red); padding: 0 4px; transform: rotate(6deg); }
+  .transcript { height: 420px; overflow-y: auto; border: 1px solid var(--line); background: var(--card); padding: 12px; font-size: 15px; }
+  .line { margin: 0 0 10px; }
+  .line .who { font: 700 12px "Courier New", monospace; text-transform: uppercase; letter-spacing: .08em; color: var(--red); display: block; }
+  .line.caller .who { color: var(--muted); }
+  .verdict { margin-top: 16px; padding: 14px; border: 3px double var(--ink); display: none; font-size: 18px; }
+  .score { font: 700 14px "Courier New", monospace; margin: 0 0 12px; }
+  footer { max-width: 1100px; margin: auto; padding: 16px 24px 40px; color: var(--muted); font-size: 14px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="kicker">Halloway Hotel · October 15, 1952 · 1:00 a.m.</div>
+  <h1>The Blue Widow</h1>
+  <p class="sub">A sapphire necklace vanished during a twenty-minute blackout. Phone the night switchboard, question five guests, and name the thief before the police arrive at dawn.</p>
+</header>
+<main>
+  <div>
+    <div class="dial">
+      <div class="kicker" style="color:#f3d48b">Ring the switchboard</div>
+      <div class="num" id="phone">—</div>
+      <form id="callme">
+        <input id="to" placeholder="+14155550100" autocomplete="tel" aria-label="Your phone number">
+        <button type="submit">Call me</button>
+      </form>
+      <small id="callmsg">Or have the hotel ring you. Say a room number, or press 1–5. Press 0 for the operator.</small>
+    </div>
+    <section>
+      <h2>Switchboard</h2>
+      <div class="rooms" id="rooms"></div>
+    </section>
+    <section style="margin-top:24px">
+      <h2>Investigator's notebook</h2>
+      <p class="score" id="score">0 of 0 clues</p>
+      <ul class="clues" id="clues"></ul>
+    </section>
+  </div>
+  <section>
+    <h2>Live line</h2>
+    <div class="transcript" id="transcript" aria-live="polite"><p class="line"><span class="who">Waiting</span>No call on the line yet.</p></div>
+    <div class="verdict" id="verdict"></div>
+  </section>
+</main>
+<footer>Night Desk is a voice game built on Twilio ConversationRelay. The facts and the solution live in the game engine; the characters only speak them.</footer>
+<script>
+  const $ = id => document.getElementById(id);
+  let cast = {}, clues = {}, found = new Set(), current = 'mabel';
+  const nameOf = id => cast[id]?.name || id;
+
+  function renderRooms() {
+    $('rooms').innerHTML = Object.entries(cast)
+      .sort((a, b) => a[1].room - b[1].room)
+      .map(([id, c]) => `<div class="room ${id === current ? 'live' : ''}"><b>${c.room ? 'Room ' + c.room : 'Operator'}</b>${c.name}</div>`).join('');
+  }
+  function renderClues() {
+    const ids = Object.keys(clues);
+    $('clues').innerHTML = ids.map(id => `<li class="clue ${found.has(id) ? 'found' : ''} ${clues[id].key ? 'key' : ''}">${found.has(id) ? clues[id].text : clues[id].text.replace(/[^ ]/g, '▒')}</li>`).join('');
+    $('score').textContent = `${found.size} of ${ids.length} clues found`;
+  }
+  function addLine(who, text, caller) {
+    const t = $('transcript');
+    if (t.dataset.fresh !== '1') { t.innerHTML = ''; t.dataset.fresh = '1'; }
+    const p = document.createElement('p');
+    p.className = 'line' + (caller ? ' caller' : '');
+    p.innerHTML = `<span class="who"></span>`;
+    p.querySelector('.who').textContent = who;
+    p.append(text);
+    t.append(p);
+    t.scrollTop = t.scrollHeight;
+  }
+
+  const es = new EventSource('/events');
+  es.onmessage = e => {
+    const { event, data } = JSON.parse(e.data);
+    if (event === 'hello') {
+      cast = data.cast; clues = data.clues;
+      $('phone').textContent = data.phone || 'Phone number coming soon';
+      $('phone').classList.toggle('unset', !data.phone);
+      renderRooms(); renderClues();
+    }
+    if (event === 'call-started') { found = new Set(); current = 'mabel'; $('verdict').style.display = 'none'; $('transcript').dataset.fresh = '0'; renderRooms(); renderClues(); addLine('Mabel Fitch', 'Halloway Hotel switchboard, Mabel speaking.'); }
+    if (event === 'caller') addLine('You', data.text, true);
+    if (event === 'reply' && data.text) addLine(nameOf(data.from), data.text);
+    if (event === 'speaker') { current = data.character; renderRooms(); }
+    if (event === 'clue') { found.add(data.clueId); renderClues(); }
+    if (event === 'interrupt') addLine('—', '(you cut in)', true);
+    if (event === 'accuse') {
+      const v = $('verdict');
+      v.style.display = 'block';
+      v.textContent = data.right ? `Case closed: ${nameOf(data.suspect)} is the thief. ${data.keyFound} key clues found.` : `Wrong suspect: ${nameOf(data.suspect)} was innocent.`;
+    }
+  };
+
+  $('callme').onsubmit = async e => {
+    e.preventDefault();
+    $('callmsg').textContent = 'Placing the call…';
+    const res = await fetch('/call-me', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ to: $('to').value.trim() }) });
+    const body = await res.json();
+    $('callmsg').textContent = body.ok ? 'The hotel is ringing you now.' : body.error;
+  };
+</script>
+</body>
+</html>
